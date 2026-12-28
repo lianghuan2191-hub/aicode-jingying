@@ -1,0 +1,20 @@
+{
+  "type": "object",
+  "properties": {
+    "prompt": {"type": "string", "minLength": 1, "maxLength": 40000, "description": "用户已确认的音频提示词或待合成的文本"},
+    "prompt_approved": {"type": "boolean", "const": true, "description": "仅在用户已确认提示词或文本后传 true"},
+    "episode_id": {"type": "string", "maxLength": 80, "description": "可选集编号或名称"},
+    "scene_id": {"type": "string", "maxLength": 80, "description": "可选场景编号或名称"},
+    "shot_id": {"type": "string", "maxLength": 80, "description": "可选镜头编号或名称"},
+    "model": {"type": "string", "maxLength": 512, "description": "可选，覆盖配置中的音频模型"},
+    "size": {"type": "string", "maxLength": 512, "description": "可选，供应商支持的音频规格；模板含 {{size}} 时发送"},
+    "seconds": {"type": "number", "exclusiveMinimum": 0, "maximum": 120, "default": 5, "description": "音频时长，单位秒；模板含 {{seconds}} 时发送"},
+    "voice": {"type": "string", "maxLength": 512, "description": "可选，供应商支持的音色；模板含 {{voice}} 时发送"},
+    "format": {"type": "string", "maxLength": 512, "default": "mp3", "description": "音频格式；模板含 {{format}} 时发送，默认 mp3"},
+    "profile_id": {"type": "string", "description": "可选，指定音频类别中的接口配置 id；省略时使用当前选中的接口"},
+    "output_dir": {"type": "string", "description": "可选，保存目录；相对当前工作区或绝对路径"},
+    "save": {"type": "boolean", "default": true, "description": "是否下载音频结果到工作区"}
+  },
+  "required": ["prompt", "prompt_approved"],
+  "additionalProperties": false
+}

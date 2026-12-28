@@ -1,0 +1,10 @@
+{
+  "type": "object",
+  "properties": {
+    "onlyConfigured": {
+      "type": "boolean",
+      "description": "仅返回已配置 API Key 或网页登录态的平台"
+    }
+  },
+  "additionalProperties": false
+}

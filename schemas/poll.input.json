@@ -1,0 +1,25 @@
+{
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": ["zhipu", "minimax", "vidu", "runninghub-cn", "runninghub-ai", "agnes", "doubao", "wanx", "libtv"],
+      "description": "平台 ID；必须与本地原任务记录中的平台一致。"
+    },
+    "taskId": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 160,
+      "pattern": "^[A-Za-z0-9_.-]+$",
+      "description": "由本插件生成工具返回的 taskId；不能查询未知或其他平台的任务。"
+    },
+    "waitSeconds": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 60,
+      "description": "轮询等待秒数，默认 45，上限 60；0 仅查询一次。查询和下载受单次调用总时限约束，未完成时继续查询同一任务。"
+    }
+  },
+  "required": ["platform", "taskId"],
+  "additionalProperties": false
+}

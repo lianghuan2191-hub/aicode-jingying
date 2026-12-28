@@ -1,0 +1,17 @@
+{
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": ["zhipu", "minimax", "vidu", "runninghub-cn", "runninghub-ai", "agnes"],
+      "description": "支持 API Key 的适配器 ID"
+    },
+    "apiKey": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "该平台的 API Key；留空则删除已保存的 Key。值保存在 AiCode 加密凭据中。"
+    }
+  },
+  "required": ["platform"],
+  "additionalProperties": false
+}

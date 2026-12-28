@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "platform": {"type": "string", "enum": ["zhipu", "minimax", "vidu", "runninghub-cn", "runninghub-ai", "agnes", "libtv"], "description": "平台 ID；会话只发送到该平台清单登记的 HTTPS 主机。"},
+    "cookie": {"type": "string", "maxLength": 18000, "description": "用户已确认提供的 Cookie 原文；保存在 AiCode 加密凭据，不写日志。"},
+    "token": {"type": "string", "maxLength": 12000, "description": "用户已确认提供的 Bearer/API Token；保存在 AiCode 加密凭据，不写日志。"},
+    "headers": {"type": "object", "maxProperties": 16, "description": "平台所需的非敏感自定义请求头；鉴权值依然按秘密处理。"},
+    "localStorage": {"type": "object", "maxProperties": 64, "description": "用户授权的必要平台会话字段；数据保存在加密凭据。"}
+  },
+  "required": ["platform"],
+  "additionalProperties": false
+}

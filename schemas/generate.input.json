@@ -1,0 +1,67 @@
+{
+  "type": "object",
+  "properties": {
+    "platform": {
+      "type": "string",
+      "enum": ["zhipu", "minimax", "vidu", "runninghub-cn", "runninghub-ai", "agnes", "doubao", "wanx", "libtv", "jimeng", "dreamina", "pixverse", "oiioii", "liblib", "seko"],
+      "description": "平台 ID；请先调用 platforms 工具读取接口与凭据状态。"
+    },
+    "prompt": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 20000,
+      "description": "视频内容描述；各平台有独立字符限制"
+    },
+    "episode_id": {"type": "string", "maxLength": 80, "description": "可选集编号或名称，用于任务记录归类"},
+    "scene_id": {"type": "string", "maxLength": 80, "description": "可选场景编号或名称，用于任务记录归类"},
+    "shot_id": {"type": "string", "maxLength": 80, "description": "可选镜头编号或名称，用于任务记录归类"},
+    "imageUrl": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "可选公开 HTTPS 首帧 URL；只传支持 reference image 的官方平台；不接受本地路径或 data URL。"
+    },
+    "lastFrameUrl": {
+      "type": "string",
+      "maxLength": 4096,
+      "description": "可选公开 HTTPS 尾帧 URL；豆包、万相、Vidu 与 RunningHub 首尾帧模式必须同时传 imageUrl。"
+    },
+    "model": {
+      "type": "string",
+      "maxLength": 64,
+      "description": "可选的模型 ID；平台按官方 API 能力校验。"
+    },
+    "region": {
+      "type": "string",
+      "enum": ["cn", "global", "cn-beijing", "ap-southeast-1", "ap-northeast-1", "eu-central-1", "us-east-1", "cn-hongkong"],
+      "description": "MiniMax/Vidu 使用 cn 或 global；通义万相使用百炼地域 ID，并需与 API Key/业务空间一致。"
+    },
+    "duration": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 30,
+      "description": "时长（秒）；适配器按所选平台的可用时长范围再次校验"
+    },
+    "size": {
+      "type": "string",
+      "maxLength": 32,
+      "description": "分辨率或 provider 档位；不同模型接受范围不同。"
+    },
+    "aspect": {
+      "type": "string",
+      "enum": ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9", "adaptive"],
+      "description": "宽高比。图生/首尾帧模式通常由输入图片或 adaptive 决定。"
+    },
+    "withAudio": {
+      "type": "boolean",
+      "description": "是否生成音效（平台支持时生效）"
+    },
+    "workspaceId": {
+      "type": "string",
+      "maxLength": 80,
+      "pattern": "^[A-Za-z0-9_-]{1,80}$",
+      "description": "通义万相可选百炼业务空间 ID，优先使用此值，否则读取插件设置中已保存的值。"
+    }
+  },
+  "required": ["platform", "prompt"],
+  "additionalProperties": false
+}
