@@ -1,8 +1,0 @@
-{
-  "type": "object",
-  "properties": {
-    "projectId": {"type":"string","minLength":1,"maxLength":64,"pattern":"^[A-Za-z0-9_-]+$","description":"可选项目 ID；省略时读取兼容旧版的默认 project-state.json。"}
-  },
-  "required": [],
-  "additionalProperties": false
-}
