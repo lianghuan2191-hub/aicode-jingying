@@ -1,0 +1,14 @@
+{
+  "type": "object",
+  "properties": {
+    "novel": {"type":"string","minLength":80,"maxLength":100000},
+    "title": {"type":"string","maxLength":120},
+    "style": {"type":"string","maxLength":200},
+    "ratio": {"type":"string","enum":["9:16","16:9"]},
+    "targetSeconds": {"type":"integer","enum":[60,90,120]},
+    "scope": {"type":"string","enum":["opening","overview"]},
+    "textProviderId": {"type":"string","minLength":1,"maxLength":200},
+    "textModel": {"type":"string","minLength":1,"maxLength":200}
+  },
+  "required":["novel","textProviderId","textModel"]
+}

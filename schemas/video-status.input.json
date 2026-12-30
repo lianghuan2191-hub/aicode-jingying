@@ -1,0 +1,8 @@
+{
+  "type": "object",
+  "properties": {
+    "taskId": {"type":"string", "minLength":1, "maxLength":300},
+    "profileId": {"type":"string", "minLength":1, "maxLength":80}
+  },
+  "required": ["taskId"]
+}

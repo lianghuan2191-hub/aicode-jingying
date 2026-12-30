@@ -1,0 +1,12 @@
+{
+  "type": "object",
+  "properties": {
+    "text": {"type":"string","minLength":1,"maxLength":262144},
+    "contentTruncated": {"type":"boolean"},
+    "title": {"type":"string","maxLength":120},
+    "style": {"type":"string","maxLength":200},
+    "ratio": {"type":"string","enum":["9:16","16:9"]},
+    "targetSeconds": {"type":"integer","enum":[60,90,120]}
+  },
+  "required":["text"]
+}

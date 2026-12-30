@@ -1,0 +1,184 @@
+{
+  "$schema": "https://raw.githubusercontent.com/jieapi/AiCode/main/plugins/schema/plugin.schema.json",
+  "manifestVersion": 1,
+  "id": "lianghuan2191-hub.jingying",
+  "name": {
+    "default": "鲸影",
+    "zh-CN": "鲸影"
+  },
+  "version": "1.4.2",
+  "publisher": "lianghuan2191-hub",
+  "repository": "https://github.com/lianghuan2191-hub/aicode-jingying",
+  "description": {
+    "default": "A guided novel-to-animation workspace with editable episodes, storyboards, assets, image and video provider connections, resumable tasks and exportable production packs.",
+    "zh-CN": "鲸影：从小说拆解到漫剧生产的工作台，提供清晰步骤、可编辑剧本与分镜、角色场景资产、图片视频平台接入、任务恢复和投产包导出。"
+  },
+  "license": "MIT",
+  "icon": "icons/jingying.png",
+  "engines": {
+    "pluginApi": "^1.0.0"
+  },
+  "runtime": {
+    "type": "javascript",
+    "entry": "dist/main.cjs"
+  },
+  "contributes": {
+    "modelAccess": {
+      "purpose": "使用用户在 AiCode 中已配置的文本模型拆解小说并生成可编辑漫剧结构；插件不保存文本模型 API Key。"
+    },
+    "skills": [
+      {
+        "id": "jingying",
+        "file": "skills/jingying/SKILL.md"
+      }
+    ],
+    "tools": [
+      {
+        "id": "generate",
+        "title": {"default": "鲸影", "zh-CN": "鲸影"},
+        "description": {
+          "default": "Turn a novel or chapter into an editable episode with characters, scenes, props, storyboard shots, dialogue, voice direction, image prompts, video prompts and continuity notes.",
+          "zh-CN": "把小说或章节拆成可编辑的漫剧集，包含角色、场景、道具、分镜、台词、配音提示、画面提示、视频提示和连续性说明。"
+        },
+        "inputSchema": "schemas/generate.input.json",
+        "handler": "tools.generate"
+      },
+      {
+        "id": "prepareStory",
+        "title": {"default": "Prepare story model", "zh-CN": "准备故事模型请求"},
+        "description": {"default": "Validate the selected model and prepare the story prompt without waiting for inference.", "zh-CN": "校验用户明确选择的文本模型并构建故事提示词，不等待模型推理。"},
+        "inputSchema": "schemas/story-prepare.input.json",
+        "handler": "tools.prepareStory"
+      },
+      {
+        "id": "validateStoryResponse",
+        "title": {"default": "Validate story response", "zh-CN": "校验故事响应"},
+        "description": {"default": "Normalize a valid story response or report whether a repair pass is needed.", "zh-CN": "整理有效故事响应，或报告是否需要 JSON 修复。"},
+        "inputSchema": "schemas/story-normalize.input.json",
+        "handler": "tools.validateStoryResponse"
+      },
+      {
+        "id": "prepareStoryRepair",
+        "title": {"default": "Prepare story repair", "zh-CN": "准备故事 JSON 修复"},
+        "description": {"default": "Prepare a bounded repair prompt for a malformed model response without calling a model.", "zh-CN": "为格式异常的模型输出准备有限长度修复提示词，不调用模型。"},
+        "inputSchema": "schemas/story-repair-prepare.input.json",
+        "handler": "tools.prepareStoryRepair"
+      },
+      {
+        "id": "normalizeStory",
+        "title": {"default": "Normalize story response", "zh-CN": "整理故事模型响应"},
+        "description": {"default": "Validate and normalize a completed story JSON response into the editable episode pack.", "zh-CN": "校验并整理已完成的故事模型 JSON 响应，生成可编辑剧集结构。"},
+        "inputSchema": "schemas/story-normalize.input.json",
+        "handler": "tools.normalizeStory"
+      },
+      {
+        "id": "listTextModels",
+        "title": {"default": "List workspace text models", "zh-CN": "读取工作区文本模型"},
+        "description": {"default": "List configured text providers and models without exposing credentials.", "zh-CN": "读取 AiCode 已配置的文本供应商和模型，不返回任何凭据。"},
+        "inputSchema": "schemas/empty.input.json",
+        "handler": "tools.listTextModels"
+      },
+      {
+        "id": "getTextModelSelection",
+        "title": {"default": "Read workspace text model", "zh-CN": "读取工作区文本模型选择"},
+        "description": {"default": "Read the text model explicitly selected for this workspace.", "zh-CN": "读取本工作区明确选择的文本模型。"},
+        "inputSchema": "schemas/empty.input.json",
+        "handler": "tools.getTextModelSelection"
+      },
+      {
+        "id": "saveTextModelSelection",
+        "title": {"default": "Select workspace text model", "zh-CN": "选择工作区文本模型"},
+        "description": {"default": "Select one configured text model for Jingying story generation.", "zh-CN": "为鲸影故事生成选择一个已配置的文本模型。"},
+        "inputSchema": "schemas/text-model-selection.input.json",
+        "handler": "tools.saveTextModelSelection"
+      },
+      {
+        "id": "getMediaConfig",
+        "title": {"default": "Media provider settings", "zh-CN": "读取媒体平台配置"},
+        "description": {"default": "Read configured image and video provider presets without returning the API key.", "zh-CN": "读取图片和视频平台配置，不返回 API Key。"},
+        "inputSchema": "schemas/empty.input.json",
+        "handler": "tools.getMediaConfig"
+      },
+      {
+        "id": "saveMediaConfig",
+        "title": {"default": "Save media provider settings", "zh-CN": "保存媒体平台配置"},
+        "description": {"default": "Save a user-owned media provider configuration; the API key is stored in AiCode encrypted secrets.", "zh-CN": "保存用户自己的媒体平台配置；API Key 使用 AiCode 加密存储。"},
+        "inputSchema": "schemas/media-config.input.json",
+        "handler": "tools.saveMediaConfig"
+      },
+      {
+        "id": "saveMediaProfile",
+        "title": {"default": "Save media profile", "zh-CN": "保存媒体平台档案"},
+        "description": {"default": "Save one named user-owned media provider profile with its API key stored in encrypted secrets.", "zh-CN": "保存一份可切换的自定义图片/视频平台档案；API Key 使用 AiCode 加密存储。"},
+        "inputSchema": "schemas/media-profile.input.json",
+        "handler": "tools.saveMediaProfile"
+      },
+      {
+        "id": "fetchMediaModels",
+        "title": {"default": "Fetch media models", "zh-CN": "拉取媒体模型"},
+        "description": {"default": "Fetch image or video model candidates from the configured same-origin models endpoint for one media supplier.", "zh-CN": "从指定媒体供应商的同源模型接口拉取图片或视频候选模型；不会自动改写当前模型选择。"},
+        "inputSchema": "schemas/media-models.input.json",
+        "handler": "tools.fetchMediaModels"
+      },
+      {
+        "id": "saveMediaSelection",
+        "title": {"default": "Select media model", "zh-CN": "选择图片或视频模型"},
+        "description": {"default": "Save the independently selected image or video supplier and model.", "zh-CN": "独立保存当前图片或视频供应商及模型选择。"},
+        "inputSchema": "schemas/media-selection.input.json",
+        "handler": "tools.saveMediaSelection"
+      },
+      {
+        "id": "readImageAsset",
+        "title": {"default": "Read saved image asset", "zh-CN": "读取已保存图片素材"},
+        "description": {"default": "Restore a plugin-owned chunked image asset for preview without placing image data in a project JSON document.", "zh-CN": "从插件素材目录分块恢复图片预览，不把大图数据写进项目 JSON。"},
+        "inputSchema": "schemas/read-image-asset.input.json",
+        "handler": "tools.readImageAsset"
+      },
+      {
+        "id": "testMediaProvider",
+        "title": {"default": "Test media provider", "zh-CN": "测试媒体平台"},
+        "description": {"default": "Validate the saved same-origin models endpoint and API key without generating an asset.", "zh-CN": "验证已保存的同源模型接口和 API Key，不生成图片或视频。"},
+        "inputSchema": "schemas/media-test.input.json",
+        "handler": "tools.testMediaProvider"
+      },
+      {
+        "id": "generateImage",
+        "title": {"default": "Generate image", "zh-CN": "生成图片"},
+        "description": {"default": "Generate an image using the user-configured provider profile and model. Reference images are sent only through the saved same-origin provider endpoint.", "zh-CN": "使用已配置的媒体档案和模型生成图片；参考图只发往绑定该 Key 的同源平台接口。"},
+        "inputSchema": "schemas/generate-image.input.json",
+        "handler": "tools.generateImage"
+      },
+      {
+        "id": "generateVideo",
+        "title": {"default": "Generate video", "zh-CN": "生成视频"},
+        "description": {"default": "Create a text-to-video or image-to-video task through the saved same-origin provider profile; duration and reference limits are validated before request.", "zh-CN": "使用选定的同源媒体档案创建视频任务，并在请求前检查时长与参考图限制。"},
+        "inputSchema": "schemas/generate-video.input.json",
+        "handler": "tools.generateVideo"
+      },
+      {
+        "id": "videoStatus",
+        "title": {"default": "Video task status", "zh-CN": "查询视频任务"},
+        "description": {"default": "Query an asynchronous video task.", "zh-CN": "查询异步视频任务状态。"},
+        "inputSchema": "schemas/video-status.input.json",
+        "handler": "tools.videoStatus"
+      }
+    ],
+    "configPage": "dist/pages/workbench.html",
+    "uiEntries": [
+      {
+        "id": "workspace",
+        "slot": "drawer.footer",
+        "title": {"default": "鲸影", "zh-CN": "鲸影"},
+        "page": "dist/pages/workbench.html",
+        "icon": "icons/jingying.png"
+      },
+      {
+        "id": "chat",
+        "slot": "chat.header.menu",
+        "title": {"default": "鲸影", "zh-CN": "鲸影"},
+        "page": "dist/pages/workbench.html",
+        "icon": "icons/jingying.png"
+      }
+    ]
+  }
+}

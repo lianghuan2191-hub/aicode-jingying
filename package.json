@@ -1,0 +1,11 @@
+{
+  "name": "aicode-jingying",
+  "version": "1.4.2",
+  "private": true,
+  "description": "鲸影 AiCode 漫剧生产包插件",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node tests/smoke.cjs",
+    "package": "npm run build && node -e \"const fs=require('fs');const p=require('./plugin.json');const zip=p.id+'_'+p.version+'.zip';fs.rmSync(zip,{force:true});const {execFileSync}=require('child_process');execFileSync('zip',['-qr',zip,'plugin.json','icons','dist','schemas','skills'],{stdio:'inherit'});\""
+  }
+}

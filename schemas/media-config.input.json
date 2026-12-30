@@ -1,0 +1,18 @@
+{
+  "type":"object",
+  "properties": {
+    "providerId": {"type":"string", "enum":["seedream","openai","muse","custom","agnes"]},
+    "baseUrl": {"type":"string", "maxLength":4096},
+    "modelsPath": {"type":"string", "maxLength":300},
+    "imageModels": {"type":"array", "maxItems":200, "items":{"type":"string","maxLength":200}},
+    "videoModels": {"type":"array", "maxItems":200, "items":{"type":"string","maxLength":200}},
+    "imagePath": {"type":"string", "maxLength":300},
+    "videoCreatePath": {"type":"string", "maxLength":300},
+    "videoStatusPath": {"type":"string", "maxLength":300},
+    "imageModel": {"type":"string", "maxLength":200},
+    "videoModel": {"type":"string", "maxLength":200},
+    "apiKey": {"type":"string", "maxLength":64000},
+    "clearApiKey": {"type":"boolean"}
+  },
+  "required": ["providerId"]
+}

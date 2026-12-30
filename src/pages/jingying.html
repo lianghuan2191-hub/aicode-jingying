@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+  <meta name="color-scheme" content="dark light">
+  <title>鲸影</title>
+  <link rel="stylesheet" href="/__aicode/theme.css">
+  <link rel="stylesheet" href="/__aicode/ui.css">
+  <link rel="stylesheet" href="assets/jingying.css">
+  <link rel="stylesheet" href="assets/studio.css">
+  <script src="/__aicode/aicode.js"></script>
+  <script defer src="assets/production.js"></script>
+  <script defer src="assets/jingying.js"></script>
+</head>
+<body>
+  <div class="app-shell">
+    <div class="window-aurora" aria-hidden="true"></div>
+    <aside class="sidebar" aria-label="鲸影导航">
+      <div class="brand">
+        <img src="assets/jingying.png" alt="鲸影图标" class="brand-icon">
+        <div><strong>鲸影</strong><span>小说 · 漫剧 · 动画</span></div>
+      </div>
+      <button id="new-project" class="new-project" type="button"><span>＋</span> 新建漫剧项目</button>
+      <nav class="main-nav" aria-label="工作区">
+        <button class="nav-item active" data-view="overview" type="button"><span class="nav-icon">⌂</span>项目总览</button>
+        <button class="nav-item" data-view="story" type="button"><span class="nav-icon">✦</span>故事拆解</button>
+        <button class="nav-item" data-view="storyboard" type="button"><span class="nav-icon">▦</span>分镜编辑</button>
+        <button class="nav-item" data-view="assets" type="button"><span class="nav-icon">◈</span>角色与场景</button>
+        <button class="nav-item" data-view="media" type="button"><span class="nav-icon">◉</span>模型与平台</button>
+        <button class="nav-item" data-view="export" type="button"><span class="nav-icon">⇩</span>导出投产包</button>
+      </nav>
+      <div class="sidebar-divider"></div>
+      <div class="project-label"><span>我的项目</span><button id="refresh-projects" type="button" title="刷新项目">↻</button></div>
+      <div id="project-list" class="project-list"></div>
+      <div class="sidebar-foot"><span class="connection-dot"></span><span id="sidebar-status">鲸影已就绪</span></div>
+    </aside>
+
+    <section class="main-column">
+      <header class="topbar">
+        <div class="breadcrumbs"><span id="crumb-project">未选择项目</span><b>/</b><span id="crumb-view">项目总览</span></div>
+        <div class="top-actions"><button id="sidebar-toggle" class="icon-button sidebar-toggle" type="button" title="折叠侧栏">☰</button><span id="save-status" class="save-status">本地自动保存</span><button id="help-button" class="icon-button" type="button" title="使用说明">?</button><button id="theme-button" class="icon-button" type="button" title="切换主题">☼</button></div>
+      </header>
+      <div id="work-indicator" class="work-indicator" role="status" aria-live="polite" aria-atomic="true" hidden>
+        <div class="work-indicator-main">
+          <span class="work-spinner" aria-hidden="true"></span>
+          <div class="work-indicator-copy">
+            <strong id="work-label">正在处理</strong>
+            <span id="work-detail">请稍候</span>
+          </div>
+          <span id="work-percent" class="work-percent">处理中</span>
+        </div>
+        <div class="work-track" aria-hidden="true"><span id="work-bar"></span></div>
+      </div>
+      <div id="project-warning" class="project-warning" role="alert" hidden>
+        <span id="project-warning-text"></span>
+        <button id="project-retry" class="secondary-button" type="button">重试</button>
+      </div>
+      <main id="views" class="content-area">
+        <div class="aurora-backdrop" aria-hidden="true"><div class="aurora-band band-one"></div><div class="aurora-band band-two"></div><div class="aurora-band band-three"></div></div>
+        <section id="view-overview" class="view-panel active-view">
+          <div class="hero-title"><div><p class="overline">鲸影 / WORKSPACE</p><h1>从一段小说，开始一集漫剧</h1><p>清晰的五步工作流。先把故事讲清楚，再决定画面和视频怎么生成。</p></div></div>
+          <div class="empty-state"><div><div class="empty-art">鲸</div><h2>还没有漫剧项目</h2><p>点击左侧“新建漫剧项目”，鲸影会带你从导入小说开始，不需要先学会分镜术语。</p><button class="primary-button" id="empty-new-project" type="button">创建第一个项目</button><p class="muted" id="startup-note">鲸影正在连接本地项目存储。</p></div></div>
+        </section>
+        <section id="view-story" class="view-panel" hidden></section>
+        <section id="view-storyboard" class="view-panel" hidden></section>
+        <section id="view-assets" class="view-panel" hidden></section>
+        <section id="view-media" class="view-panel" hidden></section>
+        <section id="view-export" class="view-panel" hidden></section>
+      </main>
+    </section>
+
+    <aside id="inspector" class="inspector theater-dock-panel" aria-label="当前选择">
+      <div class="inspector-head"><div><p class="overline">INSPECTOR</p><h2 id="inspector-title">工作台提示</h2></div><button id="close-inspector" class="icon-button" type="button" title="关闭">×</button></div>
+      <div id="inspector-body" class="inspector-body"></div>
+    </aside>
+  </div>
+  <nav class="floating-glass-nav" aria-label="鲸影工作流">
+    <button class="float-nav-item active" data-float-view="overview" type="button" aria-label="项目总览">⌂<span>项目</span></button>
+    <button class="float-nav-item" data-float-view="story" type="button" aria-label="故事拆解">✦<span>故事</span></button>
+    <button class="float-nav-item" data-float-view="storyboard" type="button" aria-label="分镜编辑">▦<span>分镜</span></button>
+    <button class="float-nav-item" data-float-view="assets" type="button" aria-label="角色场景">◈<span>资产</span></button>
+    <button class="float-nav-item" data-float-view="media" type="button" aria-label="模型平台">◉<span>模型</span></button>
+    <button class="float-nav-item" data-float-view="export" type="button" aria-label="导出">⇩<span>导出</span></button>
+  </nav>
+
+  <div id="help-dialog" class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="guide-title" aria-hidden="true" hidden>
+    <div class="dialog-shell">
+      <div class="dialog-head"><h2 id="guide-title">第一次使用鲸影</h2><button class="icon-button" data-close-dialog type="button" aria-label="关闭帮助">×</button></div>
+      <div class="dialog-body" tabindex="0" aria-label="五步使用说明">
+        <ol class="guide-list">
+          <li><b>新建项目</b><span>填写作品名，选择画风、画幅和首集时长。封面选填。</span></li>
+          <li><b>选择故事模型</b><span>在「模型与平台」选择 AiCode 已配置的文本模型，用它来拆解小说。</span></li>
+          <li><b>导入小说</b><span>粘贴至少 80 个字符，或导入 TXT、Markdown 文件，再点「生成故事结构」。</span></li>
+          <li><b>检查分镜</b><span>核对角色和场景，逐镜修改画面、台词与运镜，保存修改。</span></li>
+          <li><b>生成与导出</b><span>配置图片和视频平台后，在项目总览点「一键生成整集」，提交后可查询视频。也可以直接导出 JSON 和 Markdown。</span></li>
+        </ol>
+      </div>
+    </div>
+  </div>
+  <div id="project-dialog" class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="project-heading" aria-hidden="true" hidden>
+    <form id="project-form" class="dialog-shell">
+      <div class="dialog-head"><h2 id="project-heading">新建漫剧项目</h2><button class="icon-button" data-close-dialog value="cancel" type="button" aria-label="关闭新建项目">×</button></div>
+      <div class="dialog-body">
+        <div class="field-grid">
+          <div class="field full"><label for="project-title">作品名</label><input id="project-title" required maxlength="120" placeholder="例如：雾中灯"></div>
+          <div class="field"><label for="project-style">画风</label><select id="project-style"><option>动态漫画 · 电影感</option><option>国漫 · 清透赛璐璐</option><option>水墨古风 · 留白</option><option>日漫 · 高对比情绪</option></select></div>
+          <div class="field"><label for="project-ratio">画幅</label><select id="project-ratio"><option value="9:16">9:16 竖屏</option><option value="16:9">16:9 横屏</option></select></div>
+          <div class="field"><label for="project-seconds">单集目标时长</label><select id="project-seconds"><option value="60">约 60 秒</option><option value="90">约 90 秒</option><option value="120">约 120 秒</option></select></div>
+          <div class="field"><label for="project-import-mode">新项目首集原文</label><select id="project-import-mode"><option value="reuse">沿用当前项目原文</option><option value="empty">稍后单独导入</option></select></div>
+          <div class="field full"><label for="project-cover">作品封面（可选，用于实时氛围取色）</label><input id="project-cover" type="file" accept="image/png,image/jpeg,image/webp"></div>
+        </div>
+      </div>
+      <div class="dialog-footer button-row">
+        <span id="project-feedback" role="status" hidden></span>
+        <button class="secondary-button" data-close-dialog value="cancel" type="button">取消</button>
+        <button class="primary-button" id="create-project-submit" value="default" type="submit">创建项目</button>
+      </div>
+    </form>
+  </div>
+  <div id="episode-dialog" class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="episode-heading" aria-hidden="true" hidden>
+    <form id="episode-form" class="dialog-shell">
+      <div class="dialog-head"><h2 id="episode-heading">新增剧集</h2><button class="icon-button" data-close-dialog type="button" aria-label="关闭新增剧集">×</button></div>
+      <div class="dialog-body"><div class="field full"><label for="episode-new-title">剧集名称</label><input id="episode-new-title" required maxlength="120" placeholder="例如：第二集 · 旧车站"></div><label class="check-row"><input id="episode-copy-source" type="checkbox" checked> 复制当前剧集原文</label><p id="episode-feedback" role="status" hidden></p></div>
+      <div class="dialog-footer button-row"><button class="secondary-button" data-close-dialog type="button">取消</button><button class="primary-button" id="episode-submit" type="submit">创建剧集</button></div>
+    </form>
+  </div>
+  <div id="confirm-dialog" class="help-dialog" role="dialog" aria-modal="true" aria-labelledby="confirm-heading" aria-hidden="true" hidden>
+    <section class="dialog-shell confirm-shell">
+      <div class="dialog-head"><h2 id="confirm-heading">请确认操作</h2><button class="icon-button" data-confirm-cancel type="button" aria-label="取消">×</button></div>
+      <div class="dialog-body"><p id="confirm-message" class="confirm-message"></p></div>
+      <div class="dialog-footer button-row"><button class="secondary-button" data-confirm-cancel type="button">取消</button><button class="danger-button" id="confirm-accept" type="button">确认删除</button></div>
+    </section>
+  </div>
+</body>
+</html>

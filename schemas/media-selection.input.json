@@ -1,0 +1,9 @@
+{
+  "type": "object",
+  "properties": {
+    "kind": {"type": "string", "enum": ["image", "video"]},
+    "profileId": {"type": "string", "minLength": 1, "maxLength": 80},
+    "model": {"type": "string", "minLength": 1, "maxLength": 200}
+  },
+  "required": ["kind", "profileId", "model"]
+}
