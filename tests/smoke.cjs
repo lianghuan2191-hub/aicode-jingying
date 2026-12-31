@@ -322,6 +322,40 @@ const mediaHost = async (method, params) => {
   }
   await assert.rejects(() => videoStatus({ taskId: 'task-2' }, videoHost({})), { code: 'MEDIA_PROVIDER_ERROR' });
 
+  // 画幅字段自动适配：智谱系要求具体宽×高，其他平台沿用档位；上游拒尺寸时按候选链回退
+  mediaState.profiles.push({ id: 'zp-axis', name: '画幅', config: safeProviderConfig({ providerId: 'custom', baseUrl: 'https://aiapi-pro.com/v1', videoCreatePath: 'video/generations', videoStatusPath: 'video/generations/{id}', videoModel: 'cogvideox-flash' }) });
+  mediaState.secrets['jy.m.zp-axis'] = 'zp-key';
+  mediaState.secrets['jy.m.zp-axis.origin'] = 'https://aiapi-pro.com';
+  const recordVideoHost = respond => {
+    const sent = [];
+    const host = async (method, params) => {
+      if (method === 'host.http.request') {
+        const body = params.body ? JSON.parse(params.body) : null;
+        if (params.method === 'POST' && body) {
+          sent.push(body);
+          const custom = respond ? respond(body, sent.length) : null;
+          if (custom) return custom;
+        }
+        return { status: 200, body: JSON.stringify({ id: 'task-9', status: 'queued' }) };
+      }
+      return mediaHost(method, params);
+    };
+    return { sent, host };
+  };
+  const axis = recordVideoHost();
+  await generateVideo({ profileId: 'zp-axis', prompt: '自动画幅' }, axis.host);
+  assert.equal(axis.sent[0].size, '1280x720');
+  const explicitAxis = recordVideoHost();
+  await generateVideo({ profileId: 'zp-axis', prompt: '显式画幅', size: '1920x1080' }, explicitAxis.host);
+  assert.equal(explicitAxis.sent.length, 1);
+  assert.equal(explicitAxis.sent[0].size, '1920x1080');
+  const fallbackAxis = recordVideoHost((body, index) => index === 1 ? { status: 400, body: JSON.stringify({ error: { message: '[ZhiPu (智谱)] 不支持当前size值' } }) } : null);
+  await generateVideo({ profileId: 'zp-axis', prompt: '尺寸回退' }, fallbackAxis.host);
+  assert.deepEqual(fallbackAxis.sent.map(item => item.size), ['1280x720', '1920x1080']);
+  const rejectHost = recordVideoHost(() => ({ status: 400, body: JSON.stringify({ error: { message: '提示词违规' } }) }));
+  await assert.rejects(() => generateVideo({ profileId: 'zp-axis', prompt: '非尺寸错误' }, rejectHost.host), { code: 'MEDIA_PROVIDER_ERROR' });
+  assert.equal(rejectHost.sent.length, 1);
+
   const profile = { providerId: 'seedream', id: 'private-b', name: '私人 B', apiKey: 'profile-b-key' };
   const writes = [];
   const profileHost = (read, exists) => async (method, params) => {
@@ -342,7 +376,7 @@ const mediaHost = async (method, params) => {
   assert.deepEqual(writes, []);
   const saved = await saveMediaProfile({ ...profile, apiKey: 'Bearer profile-b-key' }, profileHost(unreadable, false));
   assert.equal(saved.apiKeySet, true);
-  assert.equal(mediaState.secrets['lianghuan2191-hub.jingying.media.profile.private-b'], 'profile-b-key');
+  assert.equal(mediaState.secrets['jy.m.private-b'], 'profile-b-key');
   assert.equal(saved.config.apiKeySet, true);
   assert.equal(saved.config.keyOrigin, new URL(PRESETS.seedream.baseUrl).origin);
   assert.equal(JSON.stringify(mediaState.profiles).includes(profile.apiKey), false);
@@ -368,7 +402,7 @@ const mediaHost = async (method, params) => {
   await assert.rejects(() => generateVideo({ profileId: 'private-b', prompt: '失败模拟' }, mediaHost), /simulated temporary failure/);
   const resumedVideo = await generateVideo({ profileId: 'private-b', prompt: '断点恢复' }, mediaHost);
   assert.equal(resumedVideo.task.taskId, 'task-1');
-  assert.equal(mediaState.secrets['lianghuan2191-hub.jingying.media.profile.private-b'], 'profile-b-key');
+  assert.equal(mediaState.secrets['jy.m.private-b'], 'profile-b-key');
   mediaState.config = { ...safeProviderConfig({ providerId: 'seedream', baseUrl: 'https://other.example/v1' }) };
   const requestCount = calls.filter(call => call.method === 'host.http.request').length;
   await assert.rejects(() => generateImage({ prompt: '跨域请求' }, mediaHost), { code: 'MEDIA_ORIGIN_MISMATCH' });

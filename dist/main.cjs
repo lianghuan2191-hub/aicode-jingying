@@ -9,6 +9,11 @@ const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, 'plugin.json'), 'utf
 const MEDIA_CONFIG_PATH = 'data://media-config.json';
 const MEDIA_SECRET_KEY = manifest.id + '.media.apiKey';
 const MEDIA_SECRET_ORIGIN_KEY = manifest.id + '.media.apiKeyOrigin';
+// AiCode 宿主只接受不超过 63 字符的密钥名，超限报 invalid secret key；档案 ID 最长 48 字符，
+// 加上前缀与 .origin 后仍留有余量。
+const PROFILE_SECRET_PREFIX = 'jy.m.';
+const LEGACY_PROFILE_SECRET_PREFIX = manifest.id + '.media.profile.';
+const PROFILE_ID_PATTERN = /^[A-Za-z0-9_-]{1,48}$/;
 const MEDIA_PROFILES_PATH = 'data://media-profiles.json';
 const MEDIA_SELECTION_PATH = 'data://media-selection.json';
 const TEXT_MODEL_SELECTION_PATH = 'data://text-model.json';
@@ -445,9 +450,8 @@ async function readConfig(hostCall, profileId = '') {
     if (!profile) fail('未找到媒体平台档案：' + profileId, 'MEDIA_PROFILE_NOT_FOUND');
     if (!profile.config || typeof profile.config !== 'object') fail('媒体平台档案配置损坏：' + profileId, 'MEDIA_PROFILE_INVALID');
     const config = safeProviderConfig(profile.config);
-    const keyName = manifest.id + '.media.profile.' + profileId;
-    const key = await readSecret(hostCall, keyName);
-    const origin = await readSecret(hostCall, keyName + '.origin');
+    const key = await readProfileSecret(hostCall, profileId);
+    const origin = await readProfileSecret(hostCall, profileId, '.origin');
     return { ...config, profileId, keyOrigin: origin, apiKeySet: Boolean(key) && origin === config.baseOrigin };
   }
   try {
@@ -470,6 +474,16 @@ async function readSecret(hostCall, key = MEDIA_SECRET_KEY) {
   } catch {
     return '';
   }
+}
+
+function profileSecretKey(profileId, suffix = '') {
+  return PROFILE_SECRET_PREFIX + profileId + suffix;
+}
+
+async function readProfileSecret(hostCall, profileId, suffix = '') {
+  const stored = await readSecret(hostCall, profileSecretKey(profileId, suffix));
+  if (stored) return stored;
+  return readSecret(hostCall, LEGACY_PROFILE_SECRET_PREFIX + profileId + suffix);
 }
 
 function normalizeApiKey(value) {
@@ -705,19 +719,19 @@ async function readProfilesForSave(hostCall) {
 async function saveMediaProfile(args, hostCall) {
   const id = requiredText(args.id, 'id', 80);
   if (id === 'default') fail('default 为默认平台保留，请使用其他档案 ID。');
+  if (!PROFILE_ID_PATTERN.test(id)) fail('供应商档案 ID 只能包含字母、数字、下划线和连字符，最多 48 字符。');
   const name = requiredText(args.name, 'name', 120);
   const config = safeProviderConfig(args.config && typeof args.config === 'object' ? { ...args.config, providerId: args.providerId || args.config.providerId } : args);
   const apiKey = normalizeApiKey(stringArg(args.apiKey, 'apiKey', 64000));
   const profiles = (await readProfilesForSave(hostCall)).filter(item => item.id !== id);
-  const secretKey = manifest.id + '.media.profile.' + id;
   if (apiKey) {
-    await hostCall('host.secrets.set', { key: secretKey, value: apiKey });
-    await hostCall('host.secrets.set', { key: secretKey + '.origin', value: config.baseOrigin });
+    await hostCall('host.secrets.set', { key: profileSecretKey(id), value: apiKey });
+    await hostCall('host.secrets.set', { key: profileSecretKey(id, '.origin'), value: config.baseOrigin });
   }
   profiles.push({ id, name, config: { ...config, profileId: id } });
   await hostCall('host.fs.write', { path: MEDIA_PROFILES_PATH, content: JSON.stringify(profiles, null, 2) });
-  const savedKey = await readSecret(hostCall, secretKey);
-  const keyOrigin = await readSecret(hostCall, secretKey + '.origin');
+  const savedKey = await readProfileSecret(hostCall, id);
+  const keyOrigin = await readProfileSecret(hostCall, id, '.origin');
   const apiKeySet = Boolean(savedKey) && keyOrigin === config.baseOrigin;
   return { id, name, config: { ...config, profileId: id, keyOrigin, apiKeySet }, apiKeySet };
 }
@@ -754,10 +768,10 @@ function responseBody(response) {
 }
 
 async function mediaHeaders(hostCall, config) {
-  const keyName = config.profileId && config.profileId !== 'default' ? manifest.id + '.media.profile.' + config.profileId : MEDIA_SECRET_KEY;
-  const apiKey = normalizeApiKey(await readSecret(hostCall, keyName));
+  const isProfile = Boolean(config.profileId) && config.profileId !== 'default';
+  const apiKey = normalizeApiKey(isProfile ? await readProfileSecret(hostCall, config.profileId) : await readSecret(hostCall, MEDIA_SECRET_KEY));
   if (!apiKey) fail('所选媒体档案没有已保存的 API Key。', 'MEDIA_KEY_MISSING');
-  const originRecord = await readSecret(hostCall, config.profileId && config.profileId !== 'default' ? keyName + '.origin' : MEDIA_SECRET_ORIGIN_KEY);
+  const originRecord = isProfile ? await readProfileSecret(hostCall, config.profileId, '.origin') : await readSecret(hostCall, MEDIA_SECRET_ORIGIN_KEY);
   if (!originRecord) fail('旧媒体档案尚未记录 Key 的绑定域名。请重新输入并保存 API Key。', 'MEDIA_KEY_ORIGIN_UNBOUND');
   if (originRecord !== config.baseOrigin) fail('平台 Base URL 已变更。为防止 Key 被发往新域名，请重新输入并保存 API Key。', 'MEDIA_ORIGIN_MISMATCH');
   return { Authorization: 'Bearer ' + apiKey, 'Content-Type': 'application/json', Accept: 'application/json' };
@@ -845,6 +859,24 @@ function imagePayload(config, args) {
   return payload;
 }
 
+// 不同平台对画幅字段的要求不一致：智谱系要求具体宽×高，多数聚合站接受 720p 这类档位。
+// 这里按平台与模型推断首选值，并保留候选链供上游拒绝时回退。
+const AXIS_SIZE_MODEL = /^(cogvideo|cogvideox|glm-?video)/i;
+function prefersAxisSize(config) {
+  if (AXIS_SIZE_MODEL.test(String(config.videoModel || ''))) return true;
+  let host = String(config.baseOrigin || '');
+  try { host = new URL(host).hostname; } catch { /* 保留原字符串再匹配 */ }
+  return /(^|\.)aiapi-pro\.com$/i.test(host);
+}
+function videoSizeCandidates(config) {
+  if (config.providerId === 'agnes') return ['720P', '1280x720', '1920x1080'];
+  if (prefersAxisSize(config)) return ['1280x720', '1920x1080', '1080x1920', '1024x1024'];
+  return ['720p', '720P', '1280x720', '1024x1024'];
+}
+function defaultVideoSize(config) {
+  return videoSizeCandidates(config)[0];
+}
+
 function videoPayload(config, args) {
   const prompt = requiredText(args.prompt, 'prompt', 12000);
   const refs = arrayOf(args.referenceImages).filter(Boolean);
@@ -853,7 +885,7 @@ function videoPayload(config, args) {
   if (config.providerId === 'agnes' || config.baseOrigin === 'https://api.agnes-ai.cn') {
     if (seconds < 4 || seconds > 12) fail('Agnes 视频时长支持 4–12 秒；请调整镜头长度。', 'MEDIA_DURATION_INVALID');
     if (refs.length > 4) fail('Agnes 视频最多支持 4 张参考图片。', 'MEDIA_REFERENCE_LIMIT');
-    const payload = { model: config.videoModel, mode: refs.length ? 'keyframe' : 'text', prompt, seconds, size: '720P' };
+    const payload = { model: config.videoModel, mode: refs.length ? 'keyframe' : 'text', prompt, seconds, size: defaultVideoSize(config) };
     if (refs.length) {
       payload.first_frame = refs[0];
       if (refs[1]) payload.last_frame = refs[1];
@@ -866,11 +898,11 @@ function videoPayload(config, args) {
     const content = [{ type: 'text', text: prompt }];
     if (refs.length === 1) content.push({ type: 'image_url', image_url: { url: refs[0] }, role: 'first_frame' });
     else refs.forEach((url, index) => content.push({ type: 'image_url', image_url: { url }, role: index === 0 ? 'first_frame' : index === 1 ? 'last_frame' : 'reference_image' }));
-    return { model: config.videoModel, content, duration: seconds, resolution: stringArg(args.size, 'size', 32, '720p'), ratio: 'adaptive', generate_audio: true, watermark: args.watermark === true };
+    return { model: config.videoModel, content, duration: seconds, resolution: stringArg(args.size, 'size', 32, defaultVideoSize(config)), ratio: 'adaptive', generate_audio: true, watermark: args.watermark === true };
   }
   if (config.providerId === 'openai') fail('当前 OpenAI 图片预设不提供视频能力；请切换到支持视频的媒体档案。', 'MEDIA_CAPABILITY_UNAVAILABLE');
   if (config.providerId === 'muse') return { model: config.videoModel, prompt, reference_images: refs, duration: seconds };
-  return { model: config.videoModel, prompt, reference_images: refs, duration: seconds, size: stringArg(args.size, 'size', 32, '720p') };
+  return { model: config.videoModel, prompt, reference_images: refs, duration: seconds, size: stringArg(args.size, 'size', 32, defaultVideoSize(config)) };
 }
 
 async function generateImage(args, hostCall) {
@@ -913,7 +945,26 @@ async function generateVideo(args, hostCall) {
   if (!config.videoModel) fail('当前媒体档案未配置有效视频模型 ID。', 'MEDIA_PROVIDER_NOT_CONFIGURED');
   if (!config.videoCreatePath) fail('当前平台没有可用的视频接口；可切换豆包/火山方舟、Meta Muse 或自定义接口。', 'MEDIA_PROVIDER_NOT_CONFIGURED');
   const headers = await mediaHeaders(hostCall, config);
-  const body = await httpJson(hostCall, joinUrl(config.baseUrl, config.videoCreatePath), 'POST', headers, videoPayload(config, args), 60);
+  const endpoint = joinUrl(config.baseUrl, config.videoCreatePath);
+  const payload = videoPayload(config, args);
+  const explicitSize = cleanText(args.size);
+  const candidates = explicitSize ? [explicitSize] : videoSizeCandidates(config);
+  let body;
+  let lastError;
+  for (let index = 0; index < candidates.length; index += 1) {
+    if ('resolution' in payload) payload.resolution = candidates[index];
+    else payload.size = candidates[index];
+    try {
+      body = await httpJson(hostCall, endpoint, 'POST', headers, payload, 60);
+      lastError = null;
+      break;
+    } catch (error) {
+      lastError = error;
+      const sizeRejected = [400, 422].includes(Number(error?.status)) && /size|尺寸|分辨|resolution/i.test(String(error?.message || ''));
+      if (!sizeRejected || index === candidates.length - 1) throw error;
+    }
+  }
+  if (!body) throw lastError || new Error('视频平台没有返回有效响应。');
   const task = extractTask(body);
   return { provider: config.providerId, model: config.videoModel, profileId: config.profileId || 'default', task, prompt: args.prompt };
 }
